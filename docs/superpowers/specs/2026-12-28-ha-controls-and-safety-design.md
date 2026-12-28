@@ -40,5 +40,6 @@ Controls for zones 5-8, watering window, blackout days, rain settings.
 - libc `localtime`/`mktime` run on UTC there, so local time goes through `ESPTime`.
 - The controller's gallon counters restarted from zero. Home Assistant now adds each
   increase to its own total instead of taking the larger of the two.
-- The device's flash storage (NVS) is full, so settings saved from Home Assistant are
-  lost on restart until the storage is erased once.
+- The device's flash storage (NVS) was full, so saved settings were lost on restart. It
+  was erased once (2026-12-28) with ESPHome's `factory_reset` button, added temporarily;
+  settings then survived a restart.
