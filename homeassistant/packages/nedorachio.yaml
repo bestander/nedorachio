@@ -57,7 +57,31 @@ input_text:
     pattern: "[0-9]*"
     max: 16
 
+input_datetime:
+  nedorachio_zone_1_last_water_flow:
+    name: "Nedorachio zone 1 last water flow"
+    has_date: true
+    has_time: true
+  nedorachio_zone_2_last_water_flow:
+    name: "Nedorachio zone 2 last water flow"
+    has_date: true
+    has_time: true
+  nedorachio_zone_3_last_water_flow:
+    name: "Nedorachio zone 3 last water flow"
+    has_date: true
+    has_time: true
+  nedorachio_zone_4_last_water_flow:
+    name: "Nedorachio zone 4 last water flow"
+    has_date: true
+    has_time: true
+
 input_number:
+  nedorachio_last_run_zone:
+    name: "Nedorachio last zone to run"
+    min: 0
+    max: 8
+    step: 1
+    mode: box
   nedorachio_zone_1_device_gallons_seen:
     name: "Nedorachio zone 1 controller total last seen"
     min: 0
@@ -1310,27 +1334,118 @@ automation:
           value: "{{ rain_mm }}"
 
   - id: nedorachio_alarm_notify
-    alias: "Nedorachio: run outcome notifications"
-    mode: parallel
+    alias: "Nedorachio: alert on burst pipe or leak"
+    # The controller latches these and stops all watering until "Clear alarm".
+    trigger:
+      - platform: state
+        entity_id: sensor.nedorachio_irrigation_controller_alarm
+        to:
+          - high_flow
+          - low_pressure
+          - leak_while_idle
+    action:
+      - variables:
+          zone: "{{ states('input_number.nedorachio_last_run_zone') | int(0) }}"
+      - action: notify.mobile_app_kphone
+        data:
+          title: >-
+            {% if trigger.to_state.state == 'leak_while_idle' %}Irrigation: water flowing with all zones off
+            {% else %}Irrigation: possible burst pipe, zone {{ zone }}{% endif %}
+          message: >-
+            {% set why = {'high_flow': 'Flow was above the zone limit', 'low_pressure': 'Pressure dropped while running',
+               'leak_while_idle': 'Check for a leak or a stuck valve'} %}
+            {{ why.get(trigger.to_state.state, trigger.to_state.state) }}.
+            Flow {{ states('sensor.nedorachio_irrigation_controller_flow_rate_gpm') | float(0) | round(1) }} GPM,
+            pressure {{ states('sensor.nedorachio_irrigation_controller_pressure') | float(0) | round(0) }} psi.
+            Watering is stopped until you press Clear alarm.
+          data:
+            push:
+              interruption-level: time-sensitive
+
+  - id: nedorachio_run_failed_notify
+    alias: "Nedorachio: alert on a failed run"
+    mode: queued
     trigger:
       - platform: state
         entity_id: text.nedorachio_irrigation_controller_last_run_outcome
+    condition:
+      - condition: template
+        # Manual stops, the time limit and rain are normal; alarms have their own alert.
+        value_template: >-
+          {% set o = trigger.to_state.state %}
+          {{ (o.startswith('cancelled_') or o.startswith('failed_')) and o not in
+             ['cancelled_manual','cancelled_attempt_cap','cancelled_rain','cancelled_high_flow','cancelled_low_pressure'] }}
+    action:
+      - action: notify.mobile_app_kphone
+        data:
+          title: "Irrigation: zone {{ states('input_number.nedorachio_last_run_zone') | int(0) }} did not water"
+          message: >-
+            {% if trigger.to_state.state == 'cancelled_no_flow' %}No water flow. Check the supply and the valve.
+            {% else %}{{ trigger.to_state.state }}{% endif %}
+
+  - id: nedorachio_track_last_run_zone
+    alias: "Nedorachio: remember the last zone to run"
+    trigger:
       - platform: state
-        entity_id: sensor.nedorachio_irrigation_controller_alarm
-        to: "leak_while_idle"
+        entity_id: sensor.nedorachio_irrigation_controller_currently_running_zone
+    condition:
+      - condition: template
+        value_template: "{{ trigger.to_state.state | int(0) > 0 }}"
+    action:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.nedorachio_last_run_zone
+        data:
+          value: "{{ trigger.to_state.state | int }}"
+
+  - id: nedorachio_track_water_flow
+    alias: "Nedorachio: remember when each zone last got water"
+    mode: queued
+    trigger:
+      - platform: state
+        entity_id:
+          - input_number.nedorachio_zone_1_gallons_lifetime
+          - input_number.nedorachio_zone_2_gallons_lifetime
+          - input_number.nedorachio_zone_3_gallons_lifetime
+          - input_number.nedorachio_zone_4_gallons_lifetime
     condition:
       - condition: template
         value_template: >-
-          {{ trigger.to_state.state.startswith('cancelled_') or trigger.to_state.state.startswith('failed_')
-             or trigger.to_state.state == 'leak_while_idle' }}
+          {{ trigger.from_state is not none and trigger.from_state.state not in ['unknown','unavailable']
+             and trigger.to_state.state | float(0) > trigger.from_state.state | float(0) }}
+    action:
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: "input_datetime.nedorachio_zone_{{ trigger.entity_id.split('_')[3] }}_last_water_flow"
+        data:
+          timestamp: "{{ now().timestamp() }}"
+
+  - id: nedorachio_daily_health_alert
+    alias: "Nedorachio: daily check for no watering or an active alarm"
+    trigger:
+      - platform: time
+        at: "09:00:00"
     action:
       - variables:
-          outcome: "{{ trigger.to_state.state }}"
-          zone: "{{ states('sensor.nedorachio_irrigation_controller_currently_running_zone') }}"
-          phase: "{{ states('text.nedorachio_irrigation_controller_current_phase') }}"
-          psi: "{{ states('sensor.nedorachio_irrigation_controller_pressure') }}"
-          gpm: "{{ states('sensor.nedorachio_irrigation_controller_flow_rate_gpm') }}"
-      - action: notify.notify
+          dry: >-
+            {% set ns = namespace(z=[]) %}
+            {% for z in range(1, 5) %}
+              {% set goal = states('sensor.nedorachio_irrigation_controller_zone_' ~ z ~ '_weekly_goal_gallons') | float(1) %}
+              {% set last = state_attr('input_datetime.nedorachio_zone_' ~ z ~ '_last_water_flow', 'timestamp') | float(0) %}
+              {% if goal > 0 and now().timestamp() - last >= 7 * 86400 %}{% set ns.z = ns.z + [z] %}{% endif %}
+            {% endfor %}
+            {{ ns.z | join(' and ') }}
+          alarm: "{{ states('sensor.nedorachio_irrigation_controller_alarm') }}"
+          latched: "{{ alarm in ['high_flow','low_pressure','leak_while_idle'] }}"
+      - condition: template
+        value_template: "{{ dry | string != '' or latched }}"
+      - action: notify.mobile_app_kphone
         data:
-          title: "Nedorachio: {{ outcome }}"
-          message: "Phase {{ phase }}, zone {{ zone }}. PSI {{ psi }}, flow {{ gpm }} gpm."
+          title: >-
+            {% if dry | string != '' %}Irrigation: no water for a week, zone {{ dry }}
+            {% else %}Irrigation: alarm still active{% endif %}
+          message: >-
+            {% if latched %}Alarm "{{ alarm }}" is blocking watering. {% endif %}
+            {% if states('sensor.nedorachio_irrigation_controller_alarm') == 'unavailable' %}The controller is offline. {% endif %}
+            {% if is_state('switch.nedorachio_irrigation_controller_fallback_schedule_enabled', 'off') %}The schedule is off. {% endif %}
+            Rain this week: {{ states('sensor.nedorachio_rain_observed_week') }} mm.

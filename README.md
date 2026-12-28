@@ -137,7 +137,8 @@ leak latches an alarm that blocks all starts until **Clear alarm** is pressed.
    for `sensor.openweathermap_rain_intensity` (package falls back to
    `sensor.openweathermap_rain`).
 3. Reload template entities and automations.
-4. Edit the `notify.notify` target in `nedorachio_alarm_notify`.
+4. Change `notify.mobile_app_kphone` to your phone. Alerts: burst pipe or leak, a failed
+   run, and a daily 09:00 check for a zone with no water in 7 days.
 5. **First deploy mid-week:** set each zone's `week_baseline_gallons` and
    `rain_week_baseline_mm` to current lifetime totals (or wait for the weekly reset).
 6. **After upgrading from device-only lifetime tracking:** if weekly progress was
