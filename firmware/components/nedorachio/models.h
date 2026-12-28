@@ -8,7 +8,6 @@ namespace nedorachio {
 
 static constexpr int kNumZones = 8;
 static constexpr uint32_t kFallbackStartEpoch = 1780329600u;
-static constexpr uint32_t kHaWeeklyStalenessSeconds = 900u;
 // Below this reading the line is treated as depressurized (pump off); skip static PSI gates.
 static constexpr float kPressureUnavailableBelowPsi = 5.0f;
 
@@ -33,14 +32,13 @@ struct GlobalConfig {
   float max_attempt_minutes{30.0f};
   float no_flow_grace_s{60.0f};
   float no_flow_sustain_s{30.0f};
+  int week_start_dow{0};  // 0 = Monday
   float rain_credit_mm_per_step{10.0f};
   float rain_credit_gallons_per_zone_per_step{100.0f};
   float rain_sensor_hold_hours_after_wet{24.0f};
   float rain_mm_max_age_hours{12.0f};
   float pulses_per_gallon{344.4f};
   float phantom_flow_gpm{0.5f};
-  float pressure_static_min_psi{30.0f};
-  float pressure_static_max_psi{80.0f};
   float pressure_high_psi{90.0f};
 };
 
@@ -60,8 +58,7 @@ struct OperationalConfig {
 struct ZoneRuntime {
   uint32_t last_finished_epoch{0};
   uint32_t scheduled_next_epoch{0};
-  float weekly_delivered_shadow{0.0f};
-  float ha_weekly_delivered{0.0f};
+  float weekly_delivered{0.0f};  // Home Assistant is authoritative; runs add to it
   uint32_t last_attempt_epoch{0};
   float gallons_total{0.0f};
   bool actual_state{false};

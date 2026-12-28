@@ -23,7 +23,7 @@ every attempt.
 weekly_delivered = zone_gallons_lifetime − week_baseline_gallons
 ```
 
-Baselines reset every **Monday 00:00** (configured timezone). Gallons lifetime is
+Baselines reset at 00:00 on the **week start day** (Monday unless changed). Gallons lifetime is
 persisted in HA (`input_number.nedorachio_zone_N_gallons_lifetime`) and synced
 monotonically from the controller, so weekly progress survives a reflash even when
 ESP flash storage is empty. Last-known weekly delivered is also persisted
@@ -123,19 +123,23 @@ Key global fields:
 
 Per zone: `enabled`, `weekly_goal_gallons`, pressure/flow limits.
 
+The file holds only the defaults. The week start day and, for zones 1-4, the goal and
+pressure/flow limits are Home Assistant controls saved on the controller; a saved value
+wins over the file until you press **Reset settings to file defaults**. A limit trip or
+leak latches an alarm that blocks all starts until **Clear alarm** is pressed.
+
 ---
 
 ## Home Assistant
 
-1. Copy `homeassistant/packages/nedorachio.yaml` and `nedorachio-dashboard.yaml`
-   into your HA `packages/` folder (`homeassistant: packages: !include_dir_named packages`).
+1. Copy `homeassistant/packages/nedorachio.yaml` into your HA `packages/` folder (`homeassistant: packages: !include_dir_named packages`).
 2. Install [OpenWeatherMap](https://www.home-assistant.io/integrations/openweathermap/)
    for `sensor.openweathermap_rain_intensity` (package falls back to
    `sensor.openweathermap_rain`).
 3. Reload template entities and automations.
 4. Edit the `notify.notify` target in `nedorachio_alarm_notify`.
 5. **First deploy mid-week:** set each zone's `week_baseline_gallons` and
-   `rain_week_baseline_mm` to current lifetime totals (or wait for Monday reset).
+   `rain_week_baseline_mm` to current lifetime totals (or wait for the weekly reset).
 6. **After upgrading from device-only lifetime tracking:** if weekly progress was
    reset by a reflash, set each `input_number.nedorachio_zone_N_gallons_lifetime`
    to `week_baseline_gallons + delivered_this_week` (or wait for the sync

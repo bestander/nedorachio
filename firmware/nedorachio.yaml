@@ -23,3 +23,8 @@ packages:
   core: !include packages/01-core.yaml
   component: !include packages/10-nedorachio-component.yaml
   config: !include packages/11-config-profile.yaml
+  zone_1_settings: !include {file: packages/12-zone-settings.yaml, vars: {zone: "1"}}
+  zone_2_settings: !include {file: packages/12-zone-settings.yaml, vars: {zone: "2"}}
+  zone_3_settings: !include {file: packages/12-zone-settings.yaml, vars: {zone: "3"}}
+  zone_4_settings: !include {file: packages/12-zone-settings.yaml, vars: {zone: "4"}}
+  settings: !include packages/13-settings.yaml

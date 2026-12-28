@@ -13,7 +13,7 @@ struct PreflightResult {
 
 PreflightResult evaluate_preflight(const OperationalConfig &cfg, uint32_t now_epoch, bool rain_sensor_wet,
                                    uint32_t rain_sensor_last_wet_epoch, bool any_alarm_latched,
-                                   float static_pressure_psi, bool is_schedule);
+                                   float static_pressure_psi, bool is_schedule, const ZoneConfig &zone);
 
 }  // namespace nedorachio
 }  // namespace esphome

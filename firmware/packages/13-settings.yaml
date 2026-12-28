@@ -1,0 +1,38 @@
+# Week start day, alarm status and reset buttons.
+select:
+  - platform: template
+    name: "Week starts on"
+    icon: mdi:calendar-start
+    entity_category: config
+    options: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday]
+    lambda: |-
+      static const char *const days[] = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"};
+      return std::string(days[id(irrigation).get_week_start_day()]);
+    set_action:
+      - lambda: |-
+          static const char *const days[] = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"};
+          for (int i = 0; i < 7; i++) {
+            if (x == days[i])
+              id(irrigation).set_week_start_day(i);
+          }
+    update_interval: 5s
+
+text_sensor:
+  - platform: template
+    name: "Alarm"
+    icon: mdi:alert
+    lambda: 'return std::string(id(irrigation).get_alarm_reason());'
+    update_interval: 5s
+
+button:
+  - platform: template
+    name: "Clear alarm"
+    icon: mdi:alert-remove
+    on_press:
+      - lambda: 'id(irrigation).clear_alarm();'
+  - platform: template
+    name: "Reset settings to file defaults"
+    icon: mdi:restore
+    entity_category: config
+    on_press:
+      - lambda: 'id(irrigation).reset_settings();'

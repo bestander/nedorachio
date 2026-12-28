@@ -25,7 +25,7 @@ bool is_benign(const char *reason) {
 
 PreflightResult evaluate_preflight(const OperationalConfig &cfg, uint32_t now_epoch, bool rain_sensor_wet,
                                    uint32_t rain_sensor_last_wet_epoch, bool any_alarm_latched,
-                                   float static_pressure_psi, bool is_schedule) {
+                                   float static_pressure_psi, bool is_schedule, const ZoneConfig &zone) {
   PreflightResult result;
   const char *reason = "";
 
@@ -42,9 +42,9 @@ PreflightResult evaluate_preflight(const OperationalConfig &cfg, uint32_t now_ep
   }
 
   if (reason[0] == '\0' && is_schedule && static_pressure_psi >= kPressureUnavailableBelowPsi) {
-    if (static_pressure_psi < cfg.global.pressure_static_min_psi)
+    if (static_pressure_psi < zone.start_minimum_psi)
       reason = "pressure_too_low";
-    else if (static_pressure_psi > cfg.global.pressure_static_max_psi)
+    else if (static_pressure_psi > zone.start_maximum_psi)
       reason = "pressure_too_high";
   }
 

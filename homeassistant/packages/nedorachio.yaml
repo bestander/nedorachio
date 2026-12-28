@@ -1,8 +1,7 @@
 # Nedorachio — Home Assistant package.
 #
-# Copy into packages/ (only two files):
+# Copy into packages/:
 #   nedorachio.yaml
-#   nedorachio-dashboard.yaml
 #
 # Irrigation config lives in firmware/packages/11-config-profile.yaml (edit before flash).
 # Zone last-watering times are input_text helpers (epoch seconds). The ESP reads them
@@ -19,118 +18,162 @@
 # Requires: homeassistant: packages: !include_dir_named packages
 
 input_text:
+  nedorachio_week_start_day:
+    name: "Nedorachio week start day (mirror of controller)"
+    max: 12
+  nedorachio_week_started_on:
+    name: "Nedorachio current week started on"
+    max: 12
   nedorachio_zone_1_last_watering:
     name: "Nedorachio zone 1 last watering"
-    initial: "0"
     pattern: "[0-9]*"
     max: 16
   nedorachio_zone_2_last_watering:
     name: "Nedorachio zone 2 last watering"
-    initial: "0"
     pattern: "[0-9]*"
     max: 16
   nedorachio_zone_3_last_watering:
     name: "Nedorachio zone 3 last watering"
-    initial: "0"
     pattern: "[0-9]*"
     max: 16
   nedorachio_zone_4_last_watering:
     name: "Nedorachio zone 4 last watering"
-    initial: "0"
     pattern: "[0-9]*"
     max: 16
   nedorachio_zone_5_last_watering:
     name: "Nedorachio zone 5 last watering"
-    initial: "0"
     pattern: "[0-9]*"
     max: 16
   nedorachio_zone_6_last_watering:
     name: "Nedorachio zone 6 last watering"
-    initial: "0"
     pattern: "[0-9]*"
     max: 16
   nedorachio_zone_7_last_watering:
     name: "Nedorachio zone 7 last watering"
-    initial: "0"
     pattern: "[0-9]*"
     max: 16
   nedorachio_zone_8_last_watering:
     name: "Nedorachio zone 8 last watering"
-    initial: "0"
     pattern: "[0-9]*"
     max: 16
 
 input_number:
+  nedorachio_zone_1_device_gallons_seen:
+    name: "Nedorachio zone 1 controller total last seen"
+    min: 0
+    max: 100000000
+    step: 0.01
+    mode: box
+    unit_of_measurement: gal
+  nedorachio_zone_2_device_gallons_seen:
+    name: "Nedorachio zone 2 controller total last seen"
+    min: 0
+    max: 100000000
+    step: 0.01
+    mode: box
+    unit_of_measurement: gal
+  nedorachio_zone_3_device_gallons_seen:
+    name: "Nedorachio zone 3 controller total last seen"
+    min: 0
+    max: 100000000
+    step: 0.01
+    mode: box
+    unit_of_measurement: gal
+  nedorachio_zone_4_device_gallons_seen:
+    name: "Nedorachio zone 4 controller total last seen"
+    min: 0
+    max: 100000000
+    step: 0.01
+    mode: box
+    unit_of_measurement: gal
+  nedorachio_zone_5_device_gallons_seen:
+    name: "Nedorachio zone 5 controller total last seen"
+    min: 0
+    max: 100000000
+    step: 0.01
+    mode: box
+    unit_of_measurement: gal
+  nedorachio_zone_6_device_gallons_seen:
+    name: "Nedorachio zone 6 controller total last seen"
+    min: 0
+    max: 100000000
+    step: 0.01
+    mode: box
+    unit_of_measurement: gal
+  nedorachio_zone_7_device_gallons_seen:
+    name: "Nedorachio zone 7 controller total last seen"
+    min: 0
+    max: 100000000
+    step: 0.01
+    mode: box
+    unit_of_measurement: gal
+  nedorachio_zone_8_device_gallons_seen:
+    name: "Nedorachio zone 8 controller total last seen"
+    min: 0
+    max: 100000000
+    step: 0.01
+    mode: box
+    unit_of_measurement: gal
   nedorachio_zone_1_week_baseline_gallons:
     name: "Nedorachio zone 1 week baseline gallons"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_2_week_baseline_gallons:
     name: "Nedorachio zone 2 week baseline gallons"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_3_week_baseline_gallons:
     name: "Nedorachio zone 3 week baseline gallons"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_4_week_baseline_gallons:
     name: "Nedorachio zone 4 week baseline gallons"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_5_week_baseline_gallons:
     name: "Nedorachio zone 5 week baseline gallons"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_6_week_baseline_gallons:
     name: "Nedorachio zone 6 week baseline gallons"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_7_week_baseline_gallons:
     name: "Nedorachio zone 7 week baseline gallons"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_8_week_baseline_gallons:
     name: "Nedorachio zone 8 week baseline gallons"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_rain_lifetime_mm:
     name: "Nedorachio rain lifetime mm"
     min: 0
     max: 1000000
     step: 0.01
     mode: box
-    initial: 0
   nedorachio_rain_week_baseline_mm:
     name: "Nedorachio rain week baseline mm"
     min: 0
     max: 1000000
     step: 0.01
     mode: box
-    initial: 0
 
   nedorachio_zone_1_gallons_lifetime:
     name: "Nedorachio zone 1 gallons lifetime"
@@ -138,56 +181,48 @@ input_number:
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_2_gallons_lifetime:
     name: "Nedorachio zone 2 gallons lifetime"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_3_gallons_lifetime:
     name: "Nedorachio zone 3 gallons lifetime"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_4_gallons_lifetime:
     name: "Nedorachio zone 4 gallons lifetime"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_5_gallons_lifetime:
     name: "Nedorachio zone 5 gallons lifetime"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_6_gallons_lifetime:
     name: "Nedorachio zone 6 gallons lifetime"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_7_gallons_lifetime:
     name: "Nedorachio zone 7 gallons lifetime"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_8_gallons_lifetime:
     name: "Nedorachio zone 8 gallons lifetime"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
 
   nedorachio_zone_1_weekly_delivered_last:
     name: "Nedorachio zone 1 weekly delivered last"
@@ -195,56 +230,48 @@ input_number:
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_2_weekly_delivered_last:
     name: "Nedorachio zone 2 weekly delivered last"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_3_weekly_delivered_last:
     name: "Nedorachio zone 3 weekly delivered last"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_4_weekly_delivered_last:
     name: "Nedorachio zone 4 weekly delivered last"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_5_weekly_delivered_last:
     name: "Nedorachio zone 5 weekly delivered last"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_6_weekly_delivered_last:
     name: "Nedorachio zone 6 weekly delivered last"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_7_weekly_delivered_last:
     name: "Nedorachio zone 7 weekly delivered last"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
   nedorachio_zone_8_weekly_delivered_last:
     name: "Nedorachio zone 8 weekly delivered last"
     min: 0
     max: 1000000
     step: 0.1
     mode: box
-    initial: 0
 
 template:
   - sensor:
@@ -387,12 +414,11 @@ template:
             {% set target = [0, goal - credit] | max %}
             {% if target > 0 and delivered >= target %}
               {% set n = now().replace(hour=0, minute=0, second=0, microsecond=0) %}
-              {% set this_mon = n - timedelta(days=n.weekday()) %}
-              {% if now() > this_mon %}
-                {{ this_mon + timedelta(days=7) }}
-              {% else %}
-                {{ this_mon }}
-              {% endif %}
+              {% set days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] %}
+              {% set day = states('input_text.nedorachio_week_start_day') %}
+              {% set first = days.index(day) if day in days else 0 %}
+              {% set this_week = n - timedelta(days=(n.weekday() - first) % 7) %}
+              {{ this_week + timedelta(days=7) }}
             {% else %}
               {{ none }}
             {% endif %}
@@ -410,12 +436,11 @@ template:
             {% set target = [0, goal - credit] | max %}
             {% if target > 0 and delivered >= target %}
               {% set n = now().replace(hour=0, minute=0, second=0, microsecond=0) %}
-              {% set this_mon = n - timedelta(days=n.weekday()) %}
-              {% if now() > this_mon %}
-                {{ this_mon + timedelta(days=7) }}
-              {% else %}
-                {{ this_mon }}
-              {% endif %}
+              {% set days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] %}
+              {% set day = states('input_text.nedorachio_week_start_day') %}
+              {% set first = days.index(day) if day in days else 0 %}
+              {% set this_week = n - timedelta(days=(n.weekday() - first) % 7) %}
+              {{ this_week + timedelta(days=7) }}
             {% else %}
               {{ none }}
             {% endif %}
@@ -433,12 +458,11 @@ template:
             {% set target = [0, goal - credit] | max %}
             {% if target > 0 and delivered >= target %}
               {% set n = now().replace(hour=0, minute=0, second=0, microsecond=0) %}
-              {% set this_mon = n - timedelta(days=n.weekday()) %}
-              {% if now() > this_mon %}
-                {{ this_mon + timedelta(days=7) }}
-              {% else %}
-                {{ this_mon }}
-              {% endif %}
+              {% set days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] %}
+              {% set day = states('input_text.nedorachio_week_start_day') %}
+              {% set first = days.index(day) if day in days else 0 %}
+              {% set this_week = n - timedelta(days=(n.weekday() - first) % 7) %}
+              {{ this_week + timedelta(days=7) }}
             {% else %}
               {{ none }}
             {% endif %}
@@ -456,12 +480,11 @@ template:
             {% set target = [0, goal - credit] | max %}
             {% if target > 0 and delivered >= target %}
               {% set n = now().replace(hour=0, minute=0, second=0, microsecond=0) %}
-              {% set this_mon = n - timedelta(days=n.weekday()) %}
-              {% if now() > this_mon %}
-                {{ this_mon + timedelta(days=7) }}
-              {% else %}
-                {{ this_mon }}
-              {% endif %}
+              {% set days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] %}
+              {% set day = states('input_text.nedorachio_week_start_day') %}
+              {% set first = days.index(day) if day in days else 0 %}
+              {% set this_week = n - timedelta(days=(n.weekday() - first) % 7) %}
+              {{ this_week + timedelta(days=7) }}
             {% else %}
               {{ none }}
             {% endif %}
@@ -479,12 +502,11 @@ template:
             {% set target = [0, goal - credit] | max %}
             {% if target > 0 and delivered >= target %}
               {% set n = now().replace(hour=0, minute=0, second=0, microsecond=0) %}
-              {% set this_mon = n - timedelta(days=n.weekday()) %}
-              {% if now() > this_mon %}
-                {{ this_mon + timedelta(days=7) }}
-              {% else %}
-                {{ this_mon }}
-              {% endif %}
+              {% set days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] %}
+              {% set day = states('input_text.nedorachio_week_start_day') %}
+              {% set first = days.index(day) if day in days else 0 %}
+              {% set this_week = n - timedelta(days=(n.weekday() - first) % 7) %}
+              {{ this_week + timedelta(days=7) }}
             {% else %}
               {{ none }}
             {% endif %}
@@ -502,12 +524,11 @@ template:
             {% set target = [0, goal - credit] | max %}
             {% if target > 0 and delivered >= target %}
               {% set n = now().replace(hour=0, minute=0, second=0, microsecond=0) %}
-              {% set this_mon = n - timedelta(days=n.weekday()) %}
-              {% if now() > this_mon %}
-                {{ this_mon + timedelta(days=7) }}
-              {% else %}
-                {{ this_mon }}
-              {% endif %}
+              {% set days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] %}
+              {% set day = states('input_text.nedorachio_week_start_day') %}
+              {% set first = days.index(day) if day in days else 0 %}
+              {% set this_week = n - timedelta(days=(n.weekday() - first) % 7) %}
+              {{ this_week + timedelta(days=7) }}
             {% else %}
               {{ none }}
             {% endif %}
@@ -525,12 +546,11 @@ template:
             {% set target = [0, goal - credit] | max %}
             {% if target > 0 and delivered >= target %}
               {% set n = now().replace(hour=0, minute=0, second=0, microsecond=0) %}
-              {% set this_mon = n - timedelta(days=n.weekday()) %}
-              {% if now() > this_mon %}
-                {{ this_mon + timedelta(days=7) }}
-              {% else %}
-                {{ this_mon }}
-              {% endif %}
+              {% set days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] %}
+              {% set day = states('input_text.nedorachio_week_start_day') %}
+              {% set first = days.index(day) if day in days else 0 %}
+              {% set this_week = n - timedelta(days=(n.weekday() - first) % 7) %}
+              {{ this_week + timedelta(days=7) }}
             {% else %}
               {{ none }}
             {% endif %}
@@ -548,12 +568,11 @@ template:
             {% set target = [0, goal - credit] | max %}
             {% if target > 0 and delivered >= target %}
               {% set n = now().replace(hour=0, minute=0, second=0, microsecond=0) %}
-              {% set this_mon = n - timedelta(days=n.weekday()) %}
-              {% if now() > this_mon %}
-                {{ this_mon + timedelta(days=7) }}
-              {% else %}
-                {{ this_mon }}
-              {% endif %}
+              {% set days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] %}
+              {% set day = states('input_text.nedorachio_week_start_day') %}
+              {% set first = days.index(day) if day in days else 0 %}
+              {% set this_week = n - timedelta(days=(n.weekday() - first) % 7) %}
+              {{ this_week + timedelta(days=7) }}
             {% else %}
               {{ none }}
             {% endif %}
@@ -668,7 +687,7 @@ template:
         state: >-
           {% set lifetime = states('sensor.nedorachio_zone_1_gallons_lifetime') | float(0) %}
           {% set rolling = states('sensor.nedorachio_zone_1_gallons_7d_rolling') %}
-          {% if rolling not in ['unknown', 'unavailable', 'none', ''] and rolling | float(0) > 0 %}
+          {% if rolling not in ['unknown', 'unavailable', 'none', ''] %}
             {{ rolling | float(0) | round(1) }}
           {% else %}
             {{ lifetime | round(1) }}
@@ -679,7 +698,7 @@ template:
         state: >-
           {% set lifetime = states('sensor.nedorachio_zone_2_gallons_lifetime') | float(0) %}
           {% set rolling = states('sensor.nedorachio_zone_2_gallons_7d_rolling') %}
-          {% if rolling not in ['unknown', 'unavailable', 'none', ''] and rolling | float(0) > 0 %}
+          {% if rolling not in ['unknown', 'unavailable', 'none', ''] %}
             {{ rolling | float(0) | round(1) }}
           {% else %}
             {{ lifetime | round(1) }}
@@ -690,7 +709,7 @@ template:
         state: >-
           {% set lifetime = states('sensor.nedorachio_zone_3_gallons_lifetime') | float(0) %}
           {% set rolling = states('sensor.nedorachio_zone_3_gallons_7d_rolling') %}
-          {% if rolling not in ['unknown', 'unavailable', 'none', ''] and rolling | float(0) > 0 %}
+          {% if rolling not in ['unknown', 'unavailable', 'none', ''] %}
             {{ rolling | float(0) | round(1) }}
           {% else %}
             {{ lifetime | round(1) }}
@@ -701,7 +720,7 @@ template:
         state: >-
           {% set lifetime = states('sensor.nedorachio_zone_4_gallons_lifetime') | float(0) %}
           {% set rolling = states('sensor.nedorachio_zone_4_gallons_7d_rolling') %}
-          {% if rolling not in ['unknown', 'unavailable', 'none', ''] and rolling | float(0) > 0 %}
+          {% if rolling not in ['unknown', 'unavailable', 'none', ''] %}
             {{ rolling | float(0) | round(1) }}
           {% else %}
             {{ lifetime | round(1) }}
@@ -712,7 +731,7 @@ template:
         state: >-
           {% set lifetime = states('sensor.nedorachio_zone_5_gallons_lifetime') | float(0) %}
           {% set rolling = states('sensor.nedorachio_zone_5_gallons_7d_rolling') %}
-          {% if rolling not in ['unknown', 'unavailable', 'none', ''] and rolling | float(0) > 0 %}
+          {% if rolling not in ['unknown', 'unavailable', 'none', ''] %}
             {{ rolling | float(0) | round(1) }}
           {% else %}
             {{ lifetime | round(1) }}
@@ -723,7 +742,7 @@ template:
         state: >-
           {% set lifetime = states('sensor.nedorachio_zone_6_gallons_lifetime') | float(0) %}
           {% set rolling = states('sensor.nedorachio_zone_6_gallons_7d_rolling') %}
-          {% if rolling not in ['unknown', 'unavailable', 'none', ''] and rolling | float(0) > 0 %}
+          {% if rolling not in ['unknown', 'unavailable', 'none', ''] %}
             {{ rolling | float(0) | round(1) }}
           {% else %}
             {{ lifetime | round(1) }}
@@ -734,7 +753,7 @@ template:
         state: >-
           {% set lifetime = states('sensor.nedorachio_zone_7_gallons_lifetime') | float(0) %}
           {% set rolling = states('sensor.nedorachio_zone_7_gallons_7d_rolling') %}
-          {% if rolling not in ['unknown', 'unavailable', 'none', ''] and rolling | float(0) > 0 %}
+          {% if rolling not in ['unknown', 'unavailable', 'none', ''] %}
             {{ rolling | float(0) | round(1) }}
           {% else %}
             {{ lifetime | round(1) }}
@@ -745,7 +764,7 @@ template:
         state: >-
           {% set lifetime = states('sensor.nedorachio_zone_8_gallons_lifetime') | float(0) %}
           {% set rolling = states('sensor.nedorachio_zone_8_gallons_7d_rolling') %}
-          {% if rolling not in ['unknown', 'unavailable', 'none', ''] and rolling | float(0) > 0 %}
+          {% if rolling not in ['unknown', 'unavailable', 'none', ''] %}
             {{ rolling | float(0) | round(1) }}
           {% else %}
             {{ lifetime | round(1) }}
@@ -1001,7 +1020,6 @@ sensor:
       days: 7
     sampling_size: 9999
     precision: 1
-    unit_of_measurement: gal
   - platform: statistics
     name: "Nedorachio zone 2 gallons 7d rolling"
     unique_id: nedorachio_zone_2_gallons_7d_rolling_v1
@@ -1011,7 +1029,6 @@ sensor:
       days: 7
     sampling_size: 9999
     precision: 1
-    unit_of_measurement: gal
   - platform: statistics
     name: "Nedorachio zone 3 gallons 7d rolling"
     unique_id: nedorachio_zone_3_gallons_7d_rolling_v1
@@ -1021,7 +1038,6 @@ sensor:
       days: 7
     sampling_size: 9999
     precision: 1
-    unit_of_measurement: gal
   - platform: statistics
     name: "Nedorachio zone 4 gallons 7d rolling"
     unique_id: nedorachio_zone_4_gallons_7d_rolling_v1
@@ -1031,7 +1047,6 @@ sensor:
       days: 7
     sampling_size: 9999
     precision: 1
-    unit_of_measurement: gal
   - platform: statistics
     name: "Nedorachio zone 5 gallons 7d rolling"
     unique_id: nedorachio_zone_5_gallons_7d_rolling_v1
@@ -1041,7 +1056,6 @@ sensor:
       days: 7
     sampling_size: 9999
     precision: 1
-    unit_of_measurement: gal
   - platform: statistics
     name: "Nedorachio zone 6 gallons 7d rolling"
     unique_id: nedorachio_zone_6_gallons_7d_rolling_v1
@@ -1051,7 +1065,6 @@ sensor:
       days: 7
     sampling_size: 9999
     precision: 1
-    unit_of_measurement: gal
   - platform: statistics
     name: "Nedorachio zone 7 gallons 7d rolling"
     unique_id: nedorachio_zone_7_gallons_7d_rolling_v1
@@ -1061,7 +1074,6 @@ sensor:
       days: 7
     sampling_size: 9999
     precision: 1
-    unit_of_measurement: gal
   - platform: statistics
     name: "Nedorachio zone 8 gallons 7d rolling"
     unique_id: nedorachio_zone_8_gallons_7d_rolling_v1
@@ -1071,7 +1083,6 @@ sensor:
       days: 7
     sampling_size: 9999
     precision: 1
-    unit_of_measurement: gal
 
 automation:
   - id: nedorachio_persist_weekly_delivered_last
@@ -1109,6 +1120,8 @@ automation:
 
   - id: nedorachio_sync_zone_gallons_lifetime
     alias: "Nedorachio: sync HA-persisted zone gallons lifetime"
+    # The controller's counter can restart from zero (reflash, new flash storage), so
+    # add its increases to the HA total instead of copying it.
     mode: queued
     max: 10
     trigger:
@@ -1127,125 +1140,126 @@ automation:
           - sensor.nedorachio_irrigation_controller_zone_8_gallons_total
         id: device_total
     action:
-      - choose:
-          - conditions:
-              - condition: trigger
-                id: ha_start
-            sequence:
-              - delay: "00:00:03"
-              - repeat:
-                  for_each:
-                    - "1"
-                    - "2"
-                    - "3"
-                    - "4"
-                    - "5"
-                    - "6"
-                    - "7"
-                    - "8"
-                  sequence:
-                    - variables:
-                        stored_id: "input_number.nedorachio_zone_{{ repeat.item }}_gallons_lifetime"
-                        baseline_id: "input_number.nedorachio_zone_{{ repeat.item }}_week_baseline_gallons"
-                        last_id: "input_number.nedorachio_zone_{{ repeat.item }}_weekly_delivered_last"
-                        stored: "{{ states(stored_id) | float(0) }}"
-                        baseline: "{{ states(baseline_id) | float(0) }}"
-                        last: "{{ states(last_id) | float(0) }}"
-                        seed: "{{ (baseline | float(0) + last | float(0)) | round(1) }}"
-                    - condition: template
-                      value_template: >-
-                        {{ baseline | float(0) > 0 and last | float(0) > 0
-                           and stored | float(0) < baseline | float(0) }}
-                    - action: input_number.set_value
-                      target:
-                        entity_id: "{{ stored_id }}"
-                      data:
-                        value: "{{ seed }}"
+      - if:
+          - condition: trigger
+            id: ha_start
+        then:
+          - delay: "00:00:03"
       - repeat:
-          for_each:
-            - "1"
-            - "2"
-            - "3"
-            - "4"
-            - "5"
-            - "6"
-            - "7"
-            - "8"
+          for_each: ["1", "2", "3", "4", "5", "6", "7", "8"]
           sequence:
             - variables:
                 device_id: "sensor.nedorachio_irrigation_controller_zone_{{ repeat.item }}_gallons_total"
                 stored_id: "input_number.nedorachio_zone_{{ repeat.item }}_gallons_lifetime"
-                baseline_id: "input_number.nedorachio_zone_{{ repeat.item }}_week_baseline_gallons"
-                last_id: "input_number.nedorachio_zone_{{ repeat.item }}_weekly_delivered_last"
-                device: >-
-                  {% if states(device_id) not in ['unknown','unavailable','none', None] %}
-                    {{ states(device_id) | float(0) }}
-                  {% else %}
-                    -1
-                  {% endif %}
+                seen_id: "input_number.nedorachio_zone_{{ repeat.item }}_device_gallons_seen"
+                baseline: "{{ states('input_number.nedorachio_zone_' ~ repeat.item ~ '_week_baseline_gallons') | float(0) }}"
+                last: "{{ states('input_number.nedorachio_zone_' ~ repeat.item ~ '_weekly_delivered_last') | float(0) }}"
                 stored: "{{ states(stored_id) | float(0) }}"
-                baseline: "{{ states(baseline_id) | float(0) }}"
-                last: "{{ states(last_id) | float(0) }}"
-                new_lifetime: >-
-                  {% set s = stored | float(0) %}
-                  {% set b = baseline | float(0) %}
+                seen: "{{ states(seen_id) | float(0) }}"
+                device: "{{ states(device_id) | float(-1) }}"
+                added: >-
                   {% set d = device | float(-1) %}
+                  {% set p = seen | float(0) %}
+                  {% if d < 0 %}0{% elif d >= p - 0.05 %}{{ [0, d - p] | max }}{% else %}{{ d }}{% endif %}
+                new_lifetime: >-
+                  {% set total = stored | float(0) + added | float(0) %}
+                  {% set b = baseline | float(0) %}
                   {% set l = last | float(0) %}
-                  {% if d >= 0 %}
-                    {{ [s, d, b + l if b > 0 and l > 0 else 0] | max }}
-                  {% elif s == 0 and b > 0 and l > 0 %}
-                    {{ (b + l) | round(1) }}
-                  {% elif s == 0 and b > 0 %}
-                    {{ b }}
-                  {% else %}
-                    {{ s }}
-                  {% endif %}
-            - condition: template
-              value_template: "{{ new_lifetime | float(0) > stored | float(0) }}"
-            - action: input_number.set_value
-              target:
-                entity_id: "{{ stored_id }}"
-              data:
-                value: "{{ new_lifetime | float(0) | round(1) }}"
+                  {{ ([total, b + l if b > 0 and l > 0 else b] | max) | round(1) }}
+            - if:
+                - condition: template
+                  value_template: "{{ new_lifetime | float(0) > stored | float(0) }}"
+              then:
+                - action: input_number.set_value
+                  target:
+                    entity_id: "{{ stored_id }}"
+                  data:
+                    value: "{{ new_lifetime | float(0) }}"
+            - if:
+                - condition: template
+                  value_template: "{{ device | float(-1) >= 0 and device | float(-1) != seen | float(0) }}"
+              then:
+                - action: input_number.set_value
+                  target:
+                    entity_id: "{{ seen_id }}"
+                  data:
+                    value: "{{ device | float(0) | round(2) }}"
 
   - id: nedorachio_weekly_baseline_reset
-    alias: "Nedorachio: reset weekly gallon baselines (Monday)"
+    alias: "Nedorachio: reset weekly gallon baselines"
+    # Runs at midnight, after a restart and when the week start day changes, so a
+    # reset missed while Home Assistant was down is caught up.
+    mode: queued
     trigger:
       - platform: time
         at: "00:00:00"
-    condition:
-      - condition: time
-        weekday:
-          - mon
+        id: check
+      - platform: homeassistant
+        event: start
+        id: check
+      - platform: state
+        entity_id: select.nedorachio_irrigation_controller_week_starts_on
+        id: day
     action:
-      - repeat:
-          for_each:
-            - "1"
-            - "2"
-            - "3"
-            - "4"
-            - "5"
-            - "6"
-            - "7"
-            - "8"
-          sequence:
-            - action: input_number.set_value
-              target:
-                entity_id: "input_number.nedorachio_zone_{{ repeat.item }}_week_baseline_gallons"
-              data:
-                value: >-
-                  {{ states('sensor.nedorachio_zone_' ~ repeat.item ~ '_gallons_lifetime') | float(0) }}
-            - action: input_number.set_value
-              target:
-                entity_id: "input_number.nedorachio_zone_{{ repeat.item }}_weekly_delivered_last"
-              data:
-                value: "0"
-            - action: input_number.set_value
-              target:
-                entity_id: input_number.nedorachio_rain_week_baseline_mm
-              data:
-                value: >-
-                  {{ states('input_number.nedorachio_rain_lifetime_mm') | float(0) }}
+      - if:
+          - condition: trigger
+            id: check
+        then:
+          - if:
+              - condition: template
+                value_template: "{{ trigger.platform == 'homeassistant' }}"
+            then:
+              - delay: "00:01:00"
+      - variables:
+          days: ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
+          selected: "{{ states('select.nedorachio_irrigation_controller_week_starts_on') }}"
+          mirrored: "{{ states('input_text.nedorachio_week_start_day') }}"
+          day: >-
+            {% if selected in days %}{{ selected }}{% elif mirrored in days %}{{ mirrored }}{% else %}Monday{% endif %}
+          week_start: >-
+            {{ (now().date() - timedelta(days=(now().weekday() - days.index(day)) % 7)).isoformat() }}
+          stamped: "{{ states('input_text.nedorachio_week_started_on') }}"
+          day_changed: "{{ mirrored in days and day != mirrored }}"
+          new_week: "{{ not day_changed and stamped | length == 10 and week_start > stamped }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.nedorachio_week_start_day
+        data:
+          value: "{{ day }}"
+      - if:
+          - condition: template
+            value_template: "{{ new_week }}"
+        then:
+          - repeat:
+              for_each: ["1", "2", "3", "4", "5", "6", "7", "8"]
+              sequence:
+                - action: input_number.set_value
+                  target:
+                    entity_id: "input_number.nedorachio_zone_{{ repeat.item }}_week_baseline_gallons"
+                  data:
+                    value: >-
+                      {{ states('sensor.nedorachio_zone_' ~ repeat.item ~ '_gallons_lifetime') | float(0) }}
+                - action: input_number.set_value
+                  target:
+                    entity_id: "input_number.nedorachio_zone_{{ repeat.item }}_weekly_delivered_last"
+                  data:
+                    value: "0"
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.nedorachio_rain_week_baseline_mm
+            data:
+              value: >-
+                {{ states('input_number.nedorachio_rain_lifetime_mm') | float(0) }}
+      # Changing the day keeps the current count: the next reset is its next occurrence.
+      - if:
+          - condition: template
+            value_template: "{{ day_changed or new_week or stamped | length != 10 }}"
+        then:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.nedorachio_week_started_on
+            data:
+              value: "{{ now().date().isoformat() if day_changed else week_start }}"
 
   - id: nedorachio_rain_lifetime_accumulator
     alias: "Nedorachio: accumulate rain into lifetime total"
@@ -1288,8 +1302,7 @@ automation:
             {% endif %}
           current_mm: >-
             {{ states('number.nedorachio_irrigation_controller_rain_mm_this_week') | float(-1) }}
-      - condition: template
-        value_template: "{{ (rain_mm | float(0)) != (current_mm | float(-1)) }}"
+      # Push every time, even if unchanged: the controller ignores rain data older than 12 h.
       - action: number.set_value
         target:
           entity_id: number.nedorachio_irrigation_controller_rain_mm_this_week
@@ -1302,10 +1315,14 @@ automation:
     trigger:
       - platform: state
         entity_id: text.nedorachio_irrigation_controller_last_run_outcome
+      - platform: state
+        entity_id: sensor.nedorachio_irrigation_controller_alarm
+        to: "leak_while_idle"
     condition:
       - condition: template
         value_template: >-
-          {{ trigger.to_state.state.startswith('cancelled_') or trigger.to_state.state.startswith('failed_') }}
+          {{ trigger.to_state.state.startswith('cancelled_') or trigger.to_state.state.startswith('failed_')
+             or trigger.to_state.state == 'leak_while_idle' }}
     action:
       - variables:
           outcome: "{{ trigger.to_state.state }}"
@@ -1317,12 +1334,3 @@ automation:
         data:
           title: "Nedorachio: {{ outcome }}"
           message: "Phase {{ phase }}, zone {{ zone }}. PSI {{ psi }}, flow {{ gpm }} gpm."
-
-lovelace:
-  dashboards:
-    nedorachio-dashboard:
-      mode: yaml
-      title: Nedorachio
-      icon: mdi:sprinkler
-      show_in_sidebar: true
-      filename: packages/nedorachio-dashboard.yaml

@@ -1,0 +1,75 @@
+# Home Assistant controls for one zone. Included once per zone with vars: zone.
+number:
+  - platform: template
+    name: "Zone ${zone} weekly goal setting"
+    icon: mdi:target
+    entity_category: config
+    mode: box
+    unit_of_measurement: "gal"
+    min_value: 0
+    max_value: 3000
+    step: 10
+    lambda: 'return id(irrigation).get_zone_setting(${zone}, esphome::nedorachio::ZoneSetting::GOAL);'
+    set_action:
+      - lambda: 'id(irrigation).set_zone_setting(${zone}, esphome::nedorachio::ZoneSetting::GOAL, x);'
+    update_interval: 5s
+  - platform: template
+    name: "Zone ${zone} start min pressure"
+    entity_category: config
+    mode: box
+    unit_of_measurement: "psi"
+    min_value: 0
+    max_value: 120
+    step: 1
+    lambda: 'return id(irrigation).get_zone_setting(${zone}, esphome::nedorachio::ZoneSetting::START_MIN_PSI);'
+    set_action:
+      - lambda: 'id(irrigation).set_zone_setting(${zone}, esphome::nedorachio::ZoneSetting::START_MIN_PSI, x);'
+    update_interval: 5s
+  - platform: template
+    name: "Zone ${zone} start max pressure"
+    entity_category: config
+    mode: box
+    unit_of_measurement: "psi"
+    min_value: 0
+    max_value: 120
+    step: 1
+    lambda: 'return id(irrigation).get_zone_setting(${zone}, esphome::nedorachio::ZoneSetting::START_MAX_PSI);'
+    set_action:
+      - lambda: 'id(irrigation).set_zone_setting(${zone}, esphome::nedorachio::ZoneSetting::START_MAX_PSI, x);'
+    update_interval: 5s
+  - platform: template
+    name: "Zone ${zone} running min pressure"
+    entity_category: config
+    mode: box
+    unit_of_measurement: "psi"
+    min_value: 0
+    max_value: 120
+    step: 1
+    lambda: 'return id(irrigation).get_zone_setting(${zone}, esphome::nedorachio::ZoneSetting::RUNNING_MIN_PSI);'
+    set_action:
+      - lambda: 'id(irrigation).set_zone_setting(${zone}, esphome::nedorachio::ZoneSetting::RUNNING_MIN_PSI, x);'
+    update_interval: 5s
+  - platform: template
+    name: "Zone ${zone} min flow"
+    entity_category: config
+    mode: box
+    unit_of_measurement: "GPM"
+    min_value: 0
+    max_value: 50
+    step: 0.1
+    lambda: 'return id(irrigation).get_zone_setting(${zone}, esphome::nedorachio::ZoneSetting::MIN_FLOW);'
+    set_action:
+      - lambda: 'id(irrigation).set_zone_setting(${zone}, esphome::nedorachio::ZoneSetting::MIN_FLOW, x);'
+    update_interval: 5s
+  - platform: template
+    name: "Zone ${zone} max flow"
+    entity_category: config
+    mode: box
+    unit_of_measurement: "GPM"
+    min_value: 0
+    max_value: 50
+    step: 0.5
+    lambda: 'return id(irrigation).get_zone_setting(${zone}, esphome::nedorachio::ZoneSetting::MAX_FLOW);'
+    set_action:
+      - lambda: 'id(irrigation).set_zone_setting(${zone}, esphome::nedorachio::ZoneSetting::MAX_FLOW, x);'
+    update_interval: 5s

@@ -93,7 +93,7 @@ bool parse_runtime_json(const std::string &json, RuntimeState &out) {
       continue;
     JsonObject z = kv.value().as<JsonObject>();
     out.zones[zid - 1].last_finished_epoch = z["last_finished_epoch"] | z["lf"] | 0;
-    out.zones[zid - 1].weekly_delivered_shadow =
+    out.zones[zid - 1].weekly_delivered =
         z["weekly_delivered_shadow"] | z["cycle_delivered_gallons"] | z["dg"] | 0.0f;
     out.zones[zid - 1].last_attempt_epoch = z["last_attempt_epoch"] | z["la"] | 0;
   }
@@ -112,7 +112,7 @@ std::string serialize_runtime_json(const RuntimeState &state) {
   for (int zid = 1; zid <= kNumZones; zid++) {
     JsonObject z = zones[String(zid)].to<JsonObject>();
     z["lf"] = state.zones[zid - 1].last_finished_epoch;
-    z["ws"] = state.zones[zid - 1].weekly_delivered_shadow;
+    z["ws"] = state.zones[zid - 1].weekly_delivered;
     z["la"] = state.zones[zid - 1].last_attempt_epoch;
   }
   std::string out;

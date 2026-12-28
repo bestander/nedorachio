@@ -58,10 +58,10 @@ void IrrigationEngine::apply_runtime(const RuntimeState &state) {
            state.week_id_shadow, state.last_served_zone_id);
   for (int i = 0; i < kNumZones; i++) {
     this->zones_[i].last_finished_epoch = state.zones[i].last_finished_epoch;
-    this->zones_[i].weekly_delivered_shadow = state.zones[i].weekly_delivered_shadow;
+    this->zones_[i].weekly_delivered = state.zones[i].weekly_delivered;
     this->zones_[i].last_attempt_epoch = state.zones[i].last_attempt_epoch;
     ESP_LOGD(TAG, "  zone %d last_finished=%u weekly_shadow=%.2f last_attempt=%u", i + 1,
-             state.zones[i].last_finished_epoch, state.zones[i].weekly_delivered_shadow,
+             state.zones[i].last_finished_epoch, state.zones[i].weekly_delivered,
              state.zones[i].last_attempt_epoch);
   }
   this->rain_sensor_last_wet_epoch_ = state.rain_sensor_last_wet_epoch;
@@ -86,31 +86,27 @@ RuntimeState IrrigationEngine::runtime_state(uint32_t now_epoch) const {
 void IrrigationEngine::on_zone_weekly_delivered(int zone_id, float gallons, uint32_t now_epoch) {
   if (zone_id < 1 || zone_id > kNumZones)
     return;
-  auto &zs = this->zones_[zone_id - 1];
-  const float ha_val = std::max(0.0f, gallons);
-  if (!accept_ha_weekly_update(zs.ha_weekly_delivered, ha_val)) {
-    ESP_LOGW(TAG, "ignore stale HA weekly z=%d incoming=%.2f current=%.2f", zone_id, ha_val, zs.ha_weekly_delivered);
-    return;
-  }
-  zs.ha_weekly_delivered = ha_val;
-  zs.weekly_delivered_shadow = std::max(zs.weekly_delivered_shadow, ha_val);
-  this->ha_weekly_last_update_epoch_ = now_epoch;
-  strncpy(this->tracking_source_, "ha", sizeof(this->tracking_source_));
-  ESP_LOGI(TAG, "HA weekly delivered z=%d gallons=%.2f epoch=%u", zone_id, ha_val, now_epoch);
+  this->zones_[zone_id - 1].weekly_delivered = std::max(0.0f, gallons);
+  ESP_LOGI(TAG, "HA weekly delivered z=%d gallons=%.2f epoch=%u", zone_id, gallons, now_epoch);
 }
 
-bool IrrigationEngine::ha_weekly_feed_valid_(uint32_t now_epoch) const {
-  if (!this->last_ha_time_valid_ || this->ha_weekly_last_update_epoch_ == 0)
-    return false;
-  if (now_epoch <= this->ha_weekly_last_update_epoch_)
-    return true;
-  return (now_epoch - this->ha_weekly_last_update_epoch_) <= kHaWeeklyStalenessSeconds;
+void IrrigationEngine::latch_alarm_(const char *reason) {
+  ESP_LOGW(TAG, "alarm latched: %s", reason);
+  this->any_alarm_latched_ = true;
+  this->alarm_reason_ = reason;
 }
+
+void IrrigationEngine::clear_alarm() {
+  this->any_alarm_latched_ = false;
+  this->alarm_reason_ = "none";
+  this->phantom_first_ms_ = 0;
+}
+
 
 void IrrigationEngine::apply_week_reset_if_needed_(uint32_t now_epoch, bool ha_time_valid) {
   if (now_epoch == 0)
     return;
-  const int current = calendar_week_id(now_epoch, ha_time_valid);
+  const int current = calendar_week_id(now_epoch, ha_time_valid, this->config_.global.week_start_dow);
   const int new_id = maybe_apply_week_reset(this->zones_, this->week_id_shadow_, current);
   if (new_id != this->week_id_shadow_) {
     this->week_id_shadow_ = new_id;
@@ -185,12 +181,10 @@ float IrrigationEngine::integrate_run_gallons_() const {
   return (ppg > 0.0f) ? run_pulses / ppg : 0.0f;
 }
 
-void IrrigationEngine::sync_weekly_delivered_(int zone_id, float gallons_done, uint32_t now_epoch) {
+void IrrigationEngine::sync_weekly_delivered_(int zone_id, float gallons_done) {
   if (zone_id < 1 || zone_id > kNumZones)
     return;
-  if (this->ha_weekly_feed_valid_(now_epoch))
-    return;
-  this->zones_[zone_id - 1].weekly_delivered_shadow = std::max(this->zones_[zone_id - 1].weekly_delivered_shadow, gallons_done);
+  this->zones_[zone_id - 1].weekly_delivered = gallons_done;
 }
 
 void IrrigationEngine::finish_attempt_(int zone_id, uint32_t now_epoch, bool completed) {
@@ -227,6 +221,8 @@ void IrrigationEngine::drive_zone(int zone_id, bool on, bool stamp_finished) {
     this->currently_on_zone_ = zone_id;
     this->zone_started_at_ms_ = millis();
     this->no_flow_first_ms_ = 0;
+    this->low_pressure_first_ms_ = 0;
+    this->high_flow_first_ms_ = 0;
   } else if (this->currently_on_zone_ == zone_id) {
     this->outputs_[zone_id - 1]->turn_off();
     this->zones_[zone_id - 1].actual_state = false;
@@ -242,11 +238,12 @@ void IrrigationEngine::drive_zone(int zone_id, bool on, bool stamp_finished) {
            this->zones_[zone_id - 1].actual_state, phase_name(this->phase_));
 }
 
-bool IrrigationEngine::preflight(uint32_t now_epoch, bool is_schedule) {
+bool IrrigationEngine::preflight(uint32_t now_epoch, bool is_schedule, int zone_id) {
   const bool rain_wet = this->rain_ != nullptr && this->rain_->state;
   const float static_pressure = this->read_pressure(false);
   auto result = evaluate_preflight(this->config_, now_epoch, rain_wet, this->rain_sensor_last_wet_epoch_,
-                                   this->any_alarm_latched_, static_pressure, is_schedule);
+                                   this->any_alarm_latched_, static_pressure, is_schedule,
+                                   this->config_.zones[zone_id - 1]);
   if (!result.passed) {
     ESP_LOGW(TAG,
              "preflight FAIL reason=%s benign=%d manual=%d epoch=%u pressure=%.1f rain_wet=%d rain_mm_week=%.1f "
@@ -268,8 +265,8 @@ void IrrigationEngine::run_safety(uint32_t now_epoch, uint32_t now_ms) {
       if (this->phantom_first_ms_ == 0)
         this->phantom_first_ms_ = now_ms;
       if (now_ms - this->phantom_first_ms_ > 5 * 60 * 1000) {
-        ESP_LOGW(TAG, "safety: phantom flow latched (gpm=%.2f > %.2f)", gpm, this->config_.global.phantom_flow_gpm);
-        this->any_alarm_latched_ = true;
+        if (!this->any_alarm_latched_)
+          this->latch_alarm_("leak_while_idle");
       }
     } else {
       this->phantom_first_ms_ = 0;
@@ -296,6 +293,30 @@ void IrrigationEngine::run_safety(uint32_t now_epoch, uint32_t now_ms) {
     this->no_flow_first_ms_ = 0;
   }
 
+  const uint32_t sustain_ms = static_cast<uint32_t>(this->config_.global.no_flow_sustain_s * 1000.0f);
+  // Burst or supply protection: true once `bad` has held for the sustain period.
+  const auto sustained = [now_ms, sustain_ms](bool bad, uint32_t &first_ms) {
+    if (!bad) {
+      first_ms = 0;
+      return false;
+    }
+    if (first_ms == 0)
+      first_ms = now_ms;
+    return now_ms - first_ms >= sustain_ms;
+  };
+  const char *trip = nullptr;
+  const uint32_t pressure_grace_ms = static_cast<uint32_t>(zcfg.minimum_running_psi_grace_seconds * 1000.0f);
+  if (sustained(since_start >= pressure_grace_ms && this->read_pressure(true) < zcfg.minimum_running_psi,
+                this->low_pressure_first_ms_))
+    trip = "low_pressure";
+  if (sustained(since_start >= startup_grace_ms && gpm > zcfg.max_flow_gpm, this->high_flow_first_ms_))
+    trip = "high_flow";
+  if (trip != nullptr) {
+    this->latch_alarm_(trip);
+    this->run_cancel_requested_ = true;
+    strncpy(this->run_cancel_cause_, trip, sizeof(this->run_cancel_cause_));
+  }
+
   if (this->rain_ != nullptr && this->rain_->state) {
     ESP_LOGW(TAG, "safety: rain sensor wet z=%d", zid);
     this->rain_sensor_last_wet_epoch_ = now_epoch;
@@ -315,16 +336,16 @@ void IrrigationEngine::update_plan(uint32_t now_epoch, bool ha_time_valid) {
   if (this->currently_on_zone_ != 0)
     return;
   this->apply_week_reset_if_needed_(now_epoch, ha_time_valid);
-  const bool feed_valid = this->ha_weekly_feed_valid_(now_epoch);
-  if (!feed_valid)
-    strncpy(this->tracking_source_, "local", sizeof(this->tracking_source_));
-  update_scheduled_next_epochs(this->config_, this->zones_, now_epoch, ha_time_valid, feed_valid);
+  update_scheduled_next_epochs(this->config_, this->zones_, now_epoch, ha_time_valid);
+  if (this->any_alarm_latched_) {
+    for (auto &zone : this->zones_)
+      zone.scheduled_next_epoch = 0;
+  }
 }
 
 void IrrigationEngine::start_weekly_run(int zone_id, uint32_t now_epoch) {
   const auto &zcfg = this->config_.zones[zone_id - 1];
-  const bool feed_valid = this->ha_weekly_feed_valid_(now_epoch);
-  const float run_start = weekly_delivered_effective(this->zones_[zone_id - 1], feed_valid);
+  const float run_start = this->zones_[zone_id - 1].weekly_delivered;
   const float rain_mm = effective_rain_mm_this_week(this->config_, now_epoch);
   float run_goal = zcfg.weekly_goal_gallons;
   if (!this->is_manual_run_)
@@ -370,7 +391,7 @@ void IrrigationEngine::step_run(uint32_t now_epoch, uint32_t now_ms) {
   if (this->phase_ == EnginePhase::PREFLIGHT_WAIT) {
     if (--this->preflight_wait_left_ <= 0) {
       const bool is_schedule = !this->is_manual_run_;
-      if (!this->preflight(now_epoch, is_schedule)) {
+      if (!this->preflight(now_epoch, is_schedule, this->run_zone_id_)) {
         this->set_phase_(EnginePhase::IDLE, "pre_flight_failed");
         this->is_manual_run_ = false;
         strncpy(this->last_run_outcome_, "pre_flight_failed", sizeof(this->last_run_outcome_));
@@ -388,7 +409,7 @@ void IrrigationEngine::step_run(uint32_t now_epoch, uint32_t now_ms) {
   const int zid = this->run_zone_id_;
   const float session_gal = this->integrate_run_gallons_();
   this->run_gallons_done_ = this->run_start_delivered_ + session_gal;
-  this->sync_weekly_delivered_(zid, this->run_gallons_done_, now_epoch);
+  this->sync_weekly_delivered_(zid, this->run_gallons_done_);
 
   if (this->run_cancel_requested_) {
     ESP_LOGW(TAG, "run cancelled z=%d cause=%s manual=%d delivered=%.2f", zid, this->run_cancel_cause_,
@@ -418,14 +439,14 @@ void IrrigationEngine::step_run(uint32_t now_epoch, uint32_t now_ms) {
 }
 
 void IrrigationEngine::weekly_budget_evaluator(uint32_t now_epoch, bool ha_time_valid) {
-  if (!this->config_.fallback_schedule_enabled || this->currently_on_zone_ != 0 || this->phase_ != EnginePhase::IDLE)
+  if (!this->config_.fallback_schedule_enabled || this->any_alarm_latched_ || this->currently_on_zone_ != 0 ||
+      this->phase_ != EnginePhase::IDLE)
     return;
   if (!ha_time_valid || now_epoch == 0)
     return;
 
-  time_t tt = static_cast<time_t>(now_epoch);
   struct tm lt {};
-  localtime_r(&tt, &lt);
+  local_tm_from_epoch(now_epoch, lt);
   const int hour = lt.tm_hour;
   const int minute = lt.tm_min;
   const int dow = (lt.tm_wday + 6) % 7;
@@ -436,8 +457,7 @@ void IrrigationEngine::weekly_budget_evaluator(uint32_t now_epoch, bool ha_time_
     return;
 
   this->apply_week_reset_if_needed_(now_epoch, ha_time_valid);
-  const bool feed_valid = this->ha_weekly_feed_valid_(now_epoch);
-  const int picked = pick_next_zone_round_robin(this->config_, this->zones_, now_epoch, feed_valid, true);
+  const int picked = pick_next_zone_round_robin(this->config_, this->zones_, now_epoch, true);
   if (picked == 0)
     return;
 
@@ -446,13 +466,12 @@ void IrrigationEngine::weekly_budget_evaluator(uint32_t now_epoch, bool ha_time_
     return;
   }
 
-  this->any_alarm_latched_ = false;
   this->config_.last_served_zone_id = picked;
   this->run_zone_id_ = picked;
   this->is_manual_run_ = false;
   this->set_phase_(EnginePhase::PREFLIGHT_WAIT, "weekly_budget_pick");
   this->preflight_wait_left_ = 1;
-  ESP_LOGI(TAG, "weekly budget picked zone %d epoch=%u tracking=%s", picked, now_epoch, this->tracking_source_);
+  ESP_LOGI(TAG, "weekly budget picked zone %d epoch=%u", picked, now_epoch);
 }
 
 bool IrrigationEngine::request_zone_on(int zone_id, uint32_t now_epoch) {
@@ -476,7 +495,10 @@ bool IrrigationEngine::request_zone_on(int zone_id, uint32_t now_epoch) {
     return false;
   }
 
-  this->any_alarm_latched_ = false;
+  if (this->any_alarm_latched_) {
+    ESP_LOGW(TAG, "zone_on(%d): rejected alarm latched (%s)", zone_id, this->alarm_reason_);
+    return false;
+  }
   this->run_zone_id_ = zone_id;
   this->is_manual_run_ = true;
   this->set_phase_(EnginePhase::PREFLIGHT_WAIT, "manual_zone_on");
@@ -497,7 +519,7 @@ bool IrrigationEngine::request_zone_off(int zone_id, uint32_t now_epoch) {
     if (this->phase_ == EnginePhase::RUNNING) {
       const float session_gal = std::max(0.0f, this->integrate_run_gallons_());
       this->run_gallons_done_ = this->run_start_delivered_ + session_gal;
-      this->sync_weekly_delivered_(zone_id, this->run_gallons_done_, now_epoch);
+      this->sync_weekly_delivered_(zone_id, this->run_gallons_done_);
       this->record_gallons_delivery_(zone_id, session_gal);
       this->finish_attempt_(zone_id, now_epoch, false);
     }

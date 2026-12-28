@@ -15,6 +15,26 @@ struct HaPublishRequest {
   uint32_t epoch{0};
 };
 
+struct ZoneSettingsV1 {
+  float weekly_goal_gallons;
+  float start_minimum_psi;
+  float start_maximum_psi;
+  float minimum_running_psi;
+  float min_flow_gpm;
+  float max_flow_gpm;
+};
+
+// Zones with Home Assistant controls. Kept small: flash storage on the device is tight.
+static constexpr int kSettingsZones = 4;
+
+struct SettingsPersistV1 {
+  uint32_t magic;
+  int32_t week_start_dow;
+  ZoneSettingsV1 zones[kSettingsZones];
+};
+
+enum class ZoneSetting { GOAL, START_MIN_PSI, START_MAX_PSI, RUNNING_MIN_PSI, MIN_FLOW, MAX_FLOW };
+
 struct ZoneGallonsPersistV1 {
   uint32_t magic{0x4E5A4731u};
   float gallons[kNumZones]{};
@@ -33,6 +53,17 @@ class NedorachioComponent : public esphome::Component {
   void on_zone_weekly_delivered(int zone_id, float gallons);
 
   HaPublishRequest consume_ha_publish_request();
+
+  float get_zone_setting(int zone_id, ZoneSetting setting) const;
+  void set_zone_setting(int zone_id, ZoneSetting setting, float value);
+  int get_week_start_day() const { return this->engine_ == nullptr ? 0 : this->engine_->week_start_day(); }
+  void set_week_start_day(int dow_mon0);
+  void reset_settings();
+  const char *get_alarm_reason() const { return this->engine_ == nullptr ? "none" : this->engine_->alarm_reason(); }
+  void clear_alarm() {
+    if (this->engine_ != nullptr)
+      this->engine_->clear_alarm();
+  }
 
   bool request_zone_on(int zone_id);
   bool request_zone_off(int zone_id);
@@ -80,6 +111,12 @@ class NedorachioComponent : public esphome::Component {
   ESPPreferenceObject zone_gallons_pref_{};
   ZoneGallonsPersistV1 persisted_{};
 
+  ESPPreferenceObject settings_pref_{};
+  SettingsPersistV1 file_settings_{};
+
+  SettingsPersistV1 current_settings_() const;
+  void apply_settings_(const SettingsPersistV1 &settings);
+  void save_settings_(uint32_t magic);
   void load_persisted_gallons_();
   void sync_persisted_gallons_();
 };

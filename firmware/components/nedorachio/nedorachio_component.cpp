@@ -11,12 +11,40 @@ namespace esphome {
 namespace nedorachio {
 
 static const char *const TAG = "nedorachio";
+static constexpr uint32_t kSettingsMagic = 0x4E445331u;
+
+static float &setting_ref(ZoneConfig &z, ZoneSetting setting) {
+  switch (setting) {
+    case ZoneSetting::START_MIN_PSI:
+      return z.start_minimum_psi;
+    case ZoneSetting::START_MAX_PSI:
+      return z.start_maximum_psi;
+    case ZoneSetting::RUNNING_MIN_PSI:
+      return z.minimum_running_psi;
+    case ZoneSetting::MIN_FLOW:
+      return z.min_flow_gpm;
+    case ZoneSetting::MAX_FLOW:
+      return z.max_flow_gpm;
+    default:
+      return z.weekly_goal_gallons;
+  }
+}
 
 void NedorachioComponent::setup() {
   this->last_tick_ms_ = millis();
   this->zone_gallons_pref_ = global_preferences->make_preference<ZoneGallonsPersistV1>(fnv1_hash("nedorachio_zone_gallons_v1"), true);
   this->load_persisted_gallons_();
   this->apply_config_profile_();
+  if (this->engine_ != nullptr) {
+    this->file_settings_ = this->current_settings_();
+    this->settings_pref_ =
+        global_preferences->make_preference<SettingsPersistV1>(fnv1_hash("nedorachio_settings_v1"), true);
+    SettingsPersistV1 stored{};
+    if (this->settings_pref_.load(&stored) && stored.magic == kSettingsMagic) {
+      this->apply_settings_(stored);
+      ESP_LOGI(TAG, "restored settings saved from Home Assistant");
+    }
+  }
   ESP_LOGI(TAG, "Nedorachio component ready");
 }
 
@@ -91,6 +119,76 @@ void NedorachioComponent::apply_config_profile_() {
   } else {
     ESP_LOGW(TAG, "Failed to parse config_profile JSON (%u bytes)", (unsigned) this->config_profile_.size());
   }
+}
+
+SettingsPersistV1 NedorachioComponent::current_settings_() const {
+  SettingsPersistV1 out{};
+  out.week_start_dow = this->engine_->week_start_day();
+  for (int i = 0; i < kSettingsZones; i++) {
+    const ZoneConfig &z = this->engine_->zone_config(i + 1);
+    out.zones[i] = {z.weekly_goal_gallons, z.start_minimum_psi, z.start_maximum_psi,
+                    z.minimum_running_psi, z.min_flow_gpm,      z.max_flow_gpm};
+  }
+  return out;
+}
+
+void NedorachioComponent::apply_settings_(const SettingsPersistV1 &settings) {
+  this->engine_->set_week_start_day(settings.week_start_dow);
+  for (int i = 0; i < kSettingsZones; i++) {
+    ZoneConfig z = this->engine_->zone_config(i + 1);
+    const ZoneSettingsV1 &s = settings.zones[i];
+    z.weekly_goal_gallons = s.weekly_goal_gallons;
+    z.start_minimum_psi = s.start_minimum_psi;
+    z.start_maximum_psi = s.start_maximum_psi;
+    z.minimum_running_psi = s.minimum_running_psi;
+    z.min_flow_gpm = s.min_flow_gpm;
+    z.max_flow_gpm = s.max_flow_gpm;
+    this->engine_->set_zone_config(i + 1, z);
+  }
+  this->engine_->refresh_schedule_plan(this->now_epoch_(), this->ha_time_valid_());
+}
+
+void NedorachioComponent::save_settings_(uint32_t magic) {
+  SettingsPersistV1 settings = this->current_settings_();
+  settings.magic = magic;
+  if (!this->settings_pref_.save(&settings) || !global_preferences->sync())
+    ESP_LOGW(TAG, "failed to save settings");
+}
+
+float NedorachioComponent::get_zone_setting(int zone_id, ZoneSetting setting) const {
+  if (this->engine_ == nullptr || zone_id < 1 || zone_id > kNumZones)
+    return NAN;
+  ZoneConfig z = this->engine_->zone_config(zone_id);
+  return setting_ref(z, setting);
+}
+
+void NedorachioComponent::set_zone_setting(int zone_id, ZoneSetting setting, float value) {
+  if (this->engine_ == nullptr || zone_id < 1 || zone_id > kSettingsZones || !std::isfinite(value) || value < 0.0f)
+    return;
+  ZoneConfig z = this->engine_->zone_config(zone_id);
+  setting_ref(z, setting) = value;
+  if (z.start_minimum_psi >= z.start_maximum_psi || z.min_flow_gpm >= z.max_flow_gpm) {
+    ESP_LOGW(TAG, "zone %d: rejected setting, minimum must stay below maximum", zone_id);
+    return;
+  }
+  this->engine_->set_zone_config(zone_id, z);
+  this->engine_->refresh_schedule_plan(this->now_epoch_(), this->ha_time_valid_());
+  this->save_settings_(kSettingsMagic);
+}
+
+void NedorachioComponent::set_week_start_day(int dow_mon0) {
+  if (this->engine_ == nullptr || dow_mon0 < 0 || dow_mon0 > 6)
+    return;
+  this->engine_->set_week_start_day(dow_mon0);
+  this->engine_->refresh_schedule_plan(this->now_epoch_(), this->ha_time_valid_());
+  this->save_settings_(kSettingsMagic);
+}
+
+void NedorachioComponent::reset_settings() {
+  if (this->engine_ == nullptr)
+    return;
+  this->apply_settings_(this->file_settings_);
+  this->save_settings_(0);
 }
 
 void NedorachioComponent::on_zone_weekly_delivered(int zone_id, float gallons) {
