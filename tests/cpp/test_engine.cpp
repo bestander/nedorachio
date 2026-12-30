@@ -74,6 +74,15 @@ static void leak_alarm_stays_latched_until_cleared() {
   r.e.clear_alarm();
   CHECK(r.start_manual(1)); CHECK(r.out[0].on);
 }
+static void flow_tail_between_runs_is_not_a_leak() {
+  Rig r; r.e.set_fallback_schedule_enabled(false); r.gpm.state = 10;
+  CHECK(r.start_manual(1));
+  r.run(100);
+  r.e.request_zone_off(1, r.now); r.run(15);  // meter still falling after the valve closes
+  CHECK(r.start_manual(2)); r.run(360);
+  r.e.request_zone_off(2, r.now); r.run(3);
+  CHECK(!std::strcmp(r.e.alarm_reason(), "none"));
+}
 static void ha_can_lower_weekly_total() {
   Rig r;
   r.e.on_zone_weekly_delivered(1, 500, r.now);
@@ -136,6 +145,7 @@ int main() {
   high_flow_stops_and_latches();
   brief_spike_is_ignored();
   leak_alarm_stays_latched_until_cleared();
+  flow_tail_between_runs_is_not_a_leak();
   ha_can_lower_weekly_total();
   ha_total_is_kept_when_ha_goes_quiet();
   week_resets_on_chosen_day();

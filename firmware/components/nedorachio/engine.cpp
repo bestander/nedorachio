@@ -273,6 +273,8 @@ void IrrigationEngine::run_safety(uint32_t now_epoch, uint32_t now_ms) {
     }
     return;
   }
+  // The leak timer counts unbroken idle time, so a run in between starts it over.
+  this->phantom_first_ms_ = 0;
 
   const uint32_t since_start = now_ms - this->zone_started_at_ms_;
   const int zid = this->currently_on_zone_;
